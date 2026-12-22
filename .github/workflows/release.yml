@@ -39,7 +39,7 @@ jobs:
       - name: Test the Linux installer against a fake Steam library
         run: |
           set -euo pipefail
-          unzip -q dist/*.zip -d pkg && P=$(echo pkg/*)
+          unzip -q dist/RE4ModernControls-v${{ steps.ver.outputs.version }}.zip -d pkg && P=$(echo pkg/*)
           H=$RUNNER_TEMP/home; S=$H/.local/share/Steam/steamapps
           mkdir -p "$S/common/Resident Evil 4/Bin32" "$S/compatdata/254700/pfx"
           printf '"libraryfolders"\n{\n\t"0"\n\t{\n\t\t"path"\t\t"%s"\n\t}\n}\n' "$H/.local/share/Steam" > "$S/libraryfolders.vdf"
@@ -49,6 +49,23 @@ jobs:
           HOME=$H "$P/install.sh" --defaults
           B="$S/common/Resident Evil 4/Bin32"
           test -f "$B/xinput1_3.dll" && test -f "$B/RE4ModernControls.ini"
+          grep -q 'AppDefaults\\\\bio4.exe\\\\DllOverrides' "$S/compatdata/254700/pfx/user.reg"
+          HOME=$H "$P/install.sh" --uninstall
+          test ! -f "$B/xinput1_3.dll" && ! grep -q AppDefaults "$S/compatdata/254700/pfx/user.reg"
+
+      - name: Test the Linux Quick Pickup installer against a fake Steam library
+        run: |
+          set -euo pipefail
+          unzip -q dist/re4uhd-quick-pickup-v${{ steps.ver.outputs.version }}.zip -d pkg-qp && P=$(echo pkg-qp/*)
+          H=$RUNNER_TEMP/home-qp; S=$H/.local/share/Steam/steamapps
+          mkdir -p "$S/common/Resident Evil 4/Bin32" "$S/compatdata/254700/pfx"
+          printf '"libraryfolders"\n{\n\t"0"\n\t{\n\t\t"path"\t\t"%s"\n\t}\n}\n' "$H/.local/share/Steam" > "$S/libraryfolders.vdf"
+          printf '"AppState"\n{\n\t"installdir"\t\t"Resident Evil 4"\n}\n' > "$S/appmanifest_254700.acf"
+          echo stub > "$S/common/Resident Evil 4/Bin32/bio4.exe"
+          printf 'WINE REGISTRY Version 2\n' > "$S/compatdata/254700/pfx/user.reg"
+          HOME=$H "$P/install.sh" --defaults
+          B="$S/common/Resident Evil 4/Bin32"
+          test -f "$B/xinput1_3.dll" && test -f "$B/RE4QuickPickup.ini"
           grep -q 'AppDefaults\\\\bio4.exe\\\\DllOverrides' "$S/compatdata/254700/pfx/user.reg"
           HOME=$H "$P/install.sh" --uninstall
           test ! -f "$B/xinput1_3.dll" && ! grep -q AppDefaults "$S/compatdata/254700/pfx/user.reg"
@@ -70,7 +87,7 @@ jobs:
         shell: powershell
         run: |
           $ErrorActionPreference = "Stop"
-          Expand-Archive (Get-Item *.zip).FullName -DestinationPath pkg
+          Expand-Archive (Get-Item RE4ModernControls-v*.zip).FullName -DestinationPath pkg
           $p = (Get-ChildItem pkg -Directory)[0].FullName
           $game = Join-Path $env:RUNNER_TEMP "Resident Evil 4"
           New-Item -ItemType Directory -Force (Join-Path $game "Bin32") | Out-Null
@@ -102,6 +119,30 @@ jobs:
           $log = Get-Content "$p\files\RE4ModernControls.log" -Raw
           Write-Host $log
           if ($log -notmatch "RE4 Modern Controls v") { throw "no startup line in the log" }
+          if ($log -notmatch "unexpected code") { throw "hooks did not refuse a foreign process" }
+
+      - name: Load the Quick Pickup DLL on Windows (32-bit) and check it stays inactive outside RE4
+        shell: powershell
+        run: |
+          $ErrorActionPreference = "Stop"
+          Expand-Archive (Get-Item re4uhd-quick-pickup-v*.zip).FullName -DestinationPath pkg-qp
+          $p = (Get-ChildItem pkg-qp -Directory)[0].FullName
+          $dll = "$p\files\xinput1_3.dll"
+          $ps32 = "$env:WINDIR\SysWOW64\WindowsPowerShell\v1.0\powershell.exe"
+          $test = Join-Path $env:RUNNER_TEMP "loadtest-qp.ps1"
+          Set-Content $test @'
+          param([string]$Dll)
+          Add-Type -Name K -Namespace W -MemberDefinition '[DllImport("kernel32", CharSet = CharSet.Unicode)] public static extern IntPtr LoadLibrary(string p);'
+          $h = [W.K]::LoadLibrary($Dll)
+          if ($h -eq [IntPtr]::Zero) { Write-Host "LoadLibrary failed"; exit 2 }
+          Start-Sleep -Seconds 3
+          exit 0
+          '@
+          & $ps32 -NoProfile -ExecutionPolicy Bypass -File $test -Dll $dll
+          if ($LASTEXITCODE -ne 0) { throw "load failed" }
+          $log = Get-Content "$p\files\RE4QuickPickup.log" -Raw
+          Write-Host $log
+          if ($log -notmatch "RE4 Quick Pickup v") { throw "no startup line in the log" }
           if ($log -notmatch "unexpected code") { throw "hooks did not refuse a foreign process" }
 
   release:

@@ -11,13 +11,16 @@
 #include "common.h"
 #include "re4.h"
 #include "config.h"
+#ifndef QUICK_PICKUP_ONLY
 #include "camera.h"
+#endif
 #include <d3d9.h>
 #include <math.h>
 #include "MinHook.h"
 
 using namespace re4;
 
+#ifndef QUICK_PICKUP_ONLY
 static volatile DWORD g_laserTick = 0;  // last frame the game drew the laser
 static float g_laserYaw = 0.0f;         // Leon's yaw and position (x, z) at that moment
 static float g_laserPivot[2] = {};
@@ -203,6 +206,7 @@ static void DrawCrosshair(IDirect3DDevice9* dev) {
     dev->SetViewport(&oldVp);
     bb->Release();
 }
+#endif
 
 // --------------------------------------------------------------------------------------------------- D3D9 hooks
 typedef HRESULT(STDMETHODCALLTYPE* PFN_Present)(IDirect3DDevice9*, const RECT*, const RECT*, HWND, const RGNDATA*);
@@ -211,8 +215,13 @@ static PFN_Present g_origPresent = nullptr;
 void DrawTicker(IDirect3DDevice9* dev);  // ticker.cpp
 static HRESULT STDMETHODCALLTYPE HookPresent(IDirect3DDevice9* dev, const RECT* src, const RECT* dst, HWND wnd,
                                              const RGNDATA* dirty) {
+#ifdef QUICK_PICKUP_ONLY
+    ConfigTick();
+#endif
     DrawTicker(dev);
+#ifndef QUICK_PICKUP_ONLY
     DrawCrosshair(dev);
+#endif
     return g_origPresent(dev, src, dst, wnd, dirty);
 }
 
@@ -248,6 +257,7 @@ static IDirect3D9* WINAPI HookDirect3DCreate9(UINT sdk) {
 }
 
 void InitCrosshairHooks() {
+#ifndef QUICK_PICKUP_ONLY
     void* laser = (void*)Va(kFnLaser);
     if (SafeEqual(laser, kSigLaser, sizeof(kSigLaser)) &&
         MH_CreateHook(laser, (void*)HookLaser, (void**)&g_origLaser) == MH_OK && MH_EnableHook(laser) == MH_OK) {
@@ -256,12 +266,24 @@ void InitCrosshairHooks() {
         Log("hook LaserUpdate: unexpected code at %p, no crosshair", laser);
         return;
     }
+#endif
     HMODULE d3d9 = GetModuleHandleA("d3d9.dll");
+#ifdef QUICK_PICKUP_ONLY
+    if (!d3d9) d3d9 = LoadLibraryA("d3d9.dll");
+#endif
     void* create = d3d9 ? (void*)GetProcAddress(d3d9, "Direct3DCreate9") : nullptr;
     if (!create || MH_CreateHook(create, (void*)HookDirect3DCreate9, (void**)&g_origCreate9) != MH_OK ||
         MH_EnableHook(create) != MH_OK) {
+#ifdef QUICK_PICKUP_ONLY
+        Log("pickup ticker: could not hook Direct3DCreate9");
+#else
         Log("crosshair: could not hook Direct3DCreate9");
+#endif
         return;
     }
+#ifdef QUICK_PICKUP_ONLY
+    Log("pickup ticker: waiting for the game's D3D9 device");
+#else
     Log("crosshair: waiting for the game's D3D9 device");
+#endif
 }

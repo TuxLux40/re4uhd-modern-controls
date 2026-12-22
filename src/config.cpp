@@ -14,7 +14,13 @@ const Config& Cfg() { return g_cfg; }
 // the code apply (and improve with updates) until a player or the installer sets one.
 #include "default_ini.h"
 
-static void IniPath(char* out) { wsprintfA(out, "%sRE4ModernControls.ini", ModDir()); }
+static void IniPath(char* out) {
+#ifdef QUICK_PICKUP_ONLY
+    wsprintfA(out, "%sRE4QuickPickup.ini", ModDir());
+#else
+    wsprintfA(out, "%sRE4ModernControls.ini", ModDir());
+#endif
+}
 
 static float ReadFloat(const char* path, const char* sec, const char* key, float def) {
     char buf[64], defbuf[64];

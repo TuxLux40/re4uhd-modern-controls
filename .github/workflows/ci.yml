@@ -1,0 +1,44 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install MinGW-w64 (i686)
+        run: sudo apt-get update && sudo apt-get install -y g++-mingw-w64-i686
+
+      - name: Cross-compile both DLLs
+        run: |
+          set -euo pipefail
+          CXX32=i686-w64-mingw32-g++ CC32=i686-w64-mingw32-gcc bash build.sh --all
+          test -f build/xinput1_3.dll
+          test -f build/quick-pickup/xinput1_3.dll
+
+      - name: Check XInput exports
+        run: |
+          python3 tools/check_xinput_exports.py build/xinput1_3.dll
+          python3 tools/check_xinput_exports.py build/quick-pickup/xinput1_3.dll
+
+      - name: Host unit tests
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Isrc tests/host_tests.cpp -o build/host_tests
+          build/host_tests
+
+      - name: Syntax-check helper scripts
+        run: |
+          bash -n build.sh
+          bash -n installer/install.sh
+          bash -n installer/quick-pickup/install.sh
+          python3 -m py_compile tools/logwatch.py
+          python3 -m py_compile tools/check_xinput_exports.py

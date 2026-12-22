@@ -6,6 +6,7 @@
 No more tank controls: move where you push the stick, look around freely, walk while you aim.
 
 [![Build](https://github.com/TuxLux40/re4uhd-modern-controls/actions/workflows/release.yml/badge.svg)](https://github.com/TuxLux40/re4uhd-modern-controls/actions/workflows/release.yml)
+[![CI](https://github.com/TuxLux40/re4uhd-modern-controls/actions/workflows/ci.yml/badge.svg)](https://github.com/TuxLux40/re4uhd-modern-controls/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/TuxLux40/re4uhd-modern-controls?include_prereleases&label=download)](https://github.com/TuxLux40/re4uhd-modern-controls/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![Windows](https://img.shields.io/badge/Windows-supported-0078D6?logo=windows)
@@ -65,6 +66,18 @@ Proton to load it. There's nothing to paste into Steam. Run it again to change y
 
 To uninstall, delete `Bin32/xinput1_3.dll` and the `RE4ModernControls.ini` / `.log` next to it.
 </details>
+
+### Quick Pickup only
+
+If you want the original tank controls, camera and aiming, and only the remake-style pickup, download
+`re4uhd-quick-pickup-v….zip` from the same [Releases](https://github.com/TuxLux40/re4uhd-modern-controls/releases)
+page. Extract it and run `install.bat` or `./install.sh` the same way. That build leaves movement, camera, aiming,
+QTEs and weapons as the original game; A takes everyday items without the pickup screen, and the pickup log still
+shows what you took.
+
+The two zips both install `xinput1_3.dll`, so only one can be in `Bin32` at a time. The full mod already includes
+Quick Pickup. Settings for the standalone build live in `Bin32/RE4QuickPickup.ini` (`QuickPickup`, `PickupTicker`).
+Uninstall with `install.bat -Uninstall` or `./install.sh --uninstall`.
 
 ## Controls
 

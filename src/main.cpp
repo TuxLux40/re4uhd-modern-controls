@@ -33,7 +33,11 @@ static void OpenLog(HINSTANCE inst) {
     char* slash = strrchr(g_modDir, '\\');
     if (slash) slash[1] = 0;
     char path[MAX_PATH];
+#ifdef QUICK_PICKUP_ONLY
+    wsprintfA(path, "%sRE4QuickPickup.log", g_modDir);
+#else
     wsprintfA(path, "%sRE4ModernControls.log", g_modDir);
+#endif
     g_log = _fsopen(path, "w", _SH_DENYWR);
 }
 
@@ -107,7 +111,11 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID) {
         InitializeCriticalSection(&g_logLock);
         OpenLog(inst);
         g_imageBase = (uintptr_t)GetModuleHandleA(nullptr);
+#ifdef QUICK_PICKUP_ONLY
+        Log("RE4 Quick Pickup v" RE4MC_VERSION_STR " loading (pid %lu)", GetCurrentProcessId());
+#else
         Log("RE4 Modern Controls v" RE4MC_VERSION_STR " loading (pid %lu)", GetCurrentProcessId());
+#endif
         LogExeIdentity();
         AddVectoredExceptionHandler(0, CrashLogger);
         HANDLE t = CreateThread(nullptr, 0, InitThread, nullptr, 0, nullptr);

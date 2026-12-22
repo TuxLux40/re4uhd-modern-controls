@@ -14,6 +14,7 @@
 // All render states are saved in a state block and put back afterwards.
 #include "common.h"
 #include "config.h"
+#include "ticker_logic.h"
 #include <d3d9.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -65,26 +66,13 @@ static COLORREF ColorFromName(const char* n, COLORREF dflt) {
 void TickerItem(uint32_t id, uint32_t num, uint8_t type, const char* name) {
     if (!Cfg().pickupTicker) return;
     Entry e = {};
-    const bool money = type == 8 && id != 0x73 && id != 0x75;
-    if (money)
-        snprintf(e.text, sizeof(e.text), "%u PTAS", num);
-    else if (num > 1)
-        snprintf(e.text, sizeof(e.text), "%s  x%u", name, num);
-    else
-        snprintf(e.text, sizeof(e.text), "%s", name);
+    const bool money = TickerIsMoney(type, id);
+    TickerFormatLine(e.text, sizeof(e.text), id, num, type, name);
     auto has = [&](const char* s) { return strstr(name, s) != nullptr; };
     {
         // Money: the item says which heap it is (item info type 8, the amount as its count): Treasure Box S (0x78), Treasure
         // Box L (0x79), Gold Bar (0x71).
-        const char* src = !money ? name : id == 0x71 ? "pesetas-large" : id == 0x79 ? "pesetas-medium" : "pesetas-small";
-        size_t k = 0;
-        for (const char* c = src; *c && k + 1 < sizeof(e.image); ++c) {
-            const char ch = *c >= 'A' && *c <= 'Z' ? (char)(*c - 'A' + 'a') : *c;
-            if ((ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9')) e.image[k++] = ch;
-            else if (k && e.image[k - 1] != '-') e.image[k++] = '-';
-        }
-        while (k && e.image[k - 1] == '-') --k;
-        e.image[k] = 0;
+        TickerImageSlug(e.image, sizeof(e.image), id, type, name);
     }
     e.col = kWhite;
     if (money || type == 8) {

@@ -156,7 +156,7 @@ void RemapButtons(XGamepad& p) {
         LoadBindings(loadedType);
     }
     static WORD prev = 0, latched = 0;
-    static bool prevLt = false, prevRt = false, ltLatched = false, rtLatched = false;
+    static bool prevRt = false, ltLatched = false, rtLatched = false;
     static DWORD reloadStart = 0;  // the reload without aiming in progress (0 = none)
     static DWORD hipStart = 0, hipLast = 0, hipReady = 0;  // the shooting without aiming: start, trigger last held, gun up
     const bool game = GameplayView() || AimStance() >= 0;
@@ -172,7 +172,7 @@ void RemapButtons(XGamepad& p) {
     if (game && rt && !prevRt) rtLatched = true;
     if (!rt) rtLatched = false;
     const WORD pressed = in & ~prev;
-    prev = in, prevLt = lt, prevRt = rt;
+    prev = in, prevRt = rt;
     if (!latched && !ltLatched && !rtLatched && !reloadStart && !hipStart) return;
 
     const bool aim = ltLatched, knife = (latched & XB_LB) != 0;
