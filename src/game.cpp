@@ -6,7 +6,10 @@
 #include "common.h"
 #include <stdio.h>
 #include "re4.h"
+#ifndef QUICK_PICKUP_ONLY
 #include "camera.h"
+#endif
+#include "config.h"
 #include <math.h>
 #include "MinHook.h"
 
@@ -88,10 +91,14 @@ void WeaponsPad(XGamepad& pad);
 void PromptsTick();
 void TransformPad(DWORD, XGamepad& pad) {
     DebugInput(pad);
+#ifdef QUICK_PICKUP_ONLY
+    return;
+#else
     RemapButtons(pad);
     WeaponsPad(pad);
     PromptsTick();
     FreeCameraPad(pad);
+#endif
     static DWORD last = 0;
     const DWORD now = GetTickCount();
     if (now - last >= 2000 && (pad.sThumbLX || pad.sThumbLY)) {
@@ -101,6 +108,7 @@ void TransformPad(DWORD, XGamepad& pad) {
     }
 }
 
+#ifndef QUICK_PICKUP_ONLY
 static uintptr_t Player() {
     const uintptr_t p = *(uintptr_t*)Va(kPlayerPtr);
     return (p >= 0x10000 && Readable((void*)p, 0x200)) ? p : 0;
@@ -171,6 +179,7 @@ static void __fastcall HookCamMove(uintptr_t self, void* edx) {
         Log("cam mode %u (no player)", mode);
     }
 }
+#endif
 
 bool HookAt(uint32_t rva, const uint8_t* sig, size_t n, void* detour, void** orig, const char* name) {
     void* target = (void*)Va(rva);
@@ -193,6 +202,10 @@ void InitLegsHooks();
 void InitPickupHooks();
 void InitWeapons();
 void InitGameHooks() {
+#ifdef QUICK_PICKUP_ONLY
+    LoadConfig();
+    InitPickupHooks();
+#else
     InitWeapons();
     InitButtonHooks();
     InitPromptHooks();
@@ -202,4 +215,5 @@ void InitGameHooks() {
     InitPickupHooks();
     HookAt(kFnCamCtrlMove, kSigCamCtrlMove, sizeof(kSigCamCtrlMove), (void*)HookCamMove, (void**)&g_origCamMove,
            "CameraControl::move");
+#endif
 }

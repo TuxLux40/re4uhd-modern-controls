@@ -15,7 +15,7 @@
 // check (its item-view call 0x0062B340 at 0x006BBC1C).
 #include "common.h"
 #include "config.h"
-#include "item_names.h"
+#include "pickup_logic.h"
 #include "re4.h"
 #include <string.h>
 
@@ -45,9 +45,6 @@ static int Gold() {
 }
 
 void TickerItem(uint32_t id, uint32_t num, uint8_t type, const char* name);
-static const char* ItemName(uint32_t id) {
-    return id < sizeof(kItemNames) / sizeof(kItemNames[0]) ? kItemNames[id] : "Item";
-}
 // One ticker line: "Handgun Ammo x30", "Green Herb", "5000 PTAS".
 static void Announce(uint32_t id, uint32_t num, uint8_t type) { TickerItem(id, num, type, ItemName(id)); }
 
@@ -68,12 +65,7 @@ extern "C" int __cdecl PickupMessage(uint32_t flags) {
     // (crowns, beersteins, masks, the gems for them...) and everything else (weapons, key items, files...) keep
     // their screen.
     const uint8_t t = info[2];
-    if (t == 5 || t == 12) {
-        const char* n = ItemName(g_pickItem);
-        if (strcmp(n, "Spinel") && strcmp(n, "Velvet Blue")) return 1;
-    } else if (t != 2 && t != 3 && t != 6 && t != 8) {
-        return 1;
-    }
+    if (!QuickPickupQuiet(t, g_pickItem)) return 1;
     if (flags & 0x2700) {  // the Yes/No ones (0x111, 0x211 ammo, 0x411 consumables, 0x2011); the others took it already
         g_pickupYes = 1;
         *g_pickupAnswer = 1;

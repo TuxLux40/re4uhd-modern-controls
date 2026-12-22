@@ -1,0 +1,46 @@
+RE4 Quick Pickup
+================
+
+Standalone Quick Pickup for the original Resident Evil 4 (2005, Steam).
+This build does not change tank controls, camera, aiming, QTEs or weapons.
+
+INSTALL
+-------
+Windows:              double-click install.bat
+Linux / Steam Deck:   run install.sh (Desktop Mode: right-click > Run in Konsole)
+
+The installer finds Resident Evil 4 in your Steam libraries, installs the mod
+and, on Linux, sets up Proton to load it. Then start the game from Steam as
+usual.
+
+Manual install: copy files/xinput1_3.dll into the game's Bin32 folder
+(Steam > right-click Resident Evil 4 > Manage > Browse local files).
+On Linux / Steam Deck also set the launch option:
+    WINEDLLOVERRIDES="xinput1_3=n,b" %command%
+
+WHAT IT DOES
+------------
+A takes the everyday pickups straight away (ammo, grenades, herbs, eggs, fish,
+Spinel and Velvet Blue, money), without the pickup screen and its Yes/No.
+When it doesn't fit, the case opens to make room, as always. Weapons, key
+items, the bigger treasures and the other important finds keep their screen.
+
+A few lines on the right, above the HUD, say what was taken that way
+("Handgun Ammo x30") with a small icon.
+
+SETTINGS
+--------
+Fine-tuning lives in Bin32\RE4QuickPickup.ini:
+    QuickPickup=1     skip the pickup screen for everyday items
+    PickupTicker=1    show the pickup log
+Set either to 0 to turn that part off. Changes apply while the game runs.
+
+UNINSTALL
+---------
+Windows: install.bat -Uninstall      Linux / Steam Deck: ./install.sh --uninstall
+
+This zip cannot be installed together with RE4 Modern Controls: both use
+xinput1_3.dll. The full mod already includes Quick Pickup.
+
+Project page, updates and bug reports:
+https://github.com/TuxLux40/re4uhd-modern-controls

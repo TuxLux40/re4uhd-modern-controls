@@ -25,22 +25,33 @@ Reverse-engineering notes, addresses and the milestone plan: [RE-NOTES.md](RE-NO
 
 ## Building
 
-Requires [zig](https://ziglang.org/) (0.17.0 is what CI uses; it brings clang, lld and the mingw headers), bash and
+Requires [zig](https://ziglang.org/) or MinGW-w64 (`i686-w64-mingw32-g++`, what the CI workflow uses), bash and
 python3.
 
 ```sh
 bash build.sh                                                         # zig on PATH -> build/xinput1_3.dll
+bash build.sh --quick-pickup                                          # standalone Quick Pickup -> build/quick-pickup/xinput1_3.dll
+bash build.sh --all                                                   # both DLLs
 ZIG="uv tool run --from ziglang==0.17.0 python -m ziglang" bash build.sh  # zig from PyPI via uv
+CXX32=i686-w64-mingw32-g++ bash build.sh --all                        # MinGW-w64, as CI does
 VERSION=0.1.0 bash build.sh package                                   # + dist/RE4ModernControls-v0.1.0.zip
+                                                                      #   and dist/re4uhd-quick-pickup-v0.1.0.zip
+g++ -std=c++17 -Wall -Wextra -Werror -Isrc tests/host_tests.cpp -o build/host_tests && build/host_tests
 ```
+
+The standalone Quick Pickup build defines `QUICK_PICKUP_ONLY`. It still ships as `xinput1_3.dll` (the game loads that
+name), but it only installs the pickup hooks, the pickup ticker's Present hook, the XInput proxy and the config
+loader. Tank controls, camera, aiming, QTEs and weapons stay original.
 
 ## Releasing
 
-Push a tag `vX.Y.Z`. The workflow builds the DLL with that version and packages `RE4ModernControls-vX.Y.Z.zip`
-(installers, `files/xinput1_3.dll`, `files/default.ini`, README, licence). Before publishing it tests the Linux
-installer against a fake Steam library, the Windows installer on a Windows runner, and loads the DLL into a 32-bit
-Windows process to check it starts and stays inactive outside RE4. Only then is the GitHub release created.
-Every push to `main` runs the same build and tests and uploads the zip as a workflow artifact.
+Push a tag `vX.Y.Z`. The workflow builds both DLLs with that version and packages `RE4ModernControls-vX.Y.Z.zip`
+(installers, `files/xinput1_3.dll`, `files/default.ini`, README, licence) and `re4uhd-quick-pickup-vX.Y.Z.zip`
+(standalone Quick Pickup). Before publishing it tests the Linux installer against a fake Steam library, the Windows
+installer on a Windows runner, and loads the DLL into a 32-bit Windows process to check it starts and stays inactive
+outside RE4. Only then is the GitHub release created.
+Every push to `main` runs the same build and tests and uploads the zips as a workflow artifact. Pull requests and
+pushes to `main` also run `.github/workflows/ci.yml` (MinGW-w64 builds of both DLLs, host unit tests, script syntax).
 
 ## Log
 

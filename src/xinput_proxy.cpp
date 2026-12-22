@@ -42,16 +42,19 @@ static BOOL CALLBACK LoadReal(PINIT_ONCE, PVOID, PVOID*) {
         Log("xinput: no system XInput found");
         return TRUE;
     }
-    R.getState = (PFN_GetState)GetProcAddress(R.mod, "XInputGetState");
-    R.getStateEx = (PFN_GetState)GetProcAddress(R.mod, (LPCSTR)100);
-    R.setState = (PFN_SetState)GetProcAddress(R.mod, "XInputSetState");
-    R.getCaps = (PFN_GetCaps)GetProcAddress(R.mod, "XInputGetCapabilities");
-    R.enable = (PFN_Enable)GetProcAddress(R.mod, "XInputEnable");
-    R.getBattery = (PFN_GetBattery)GetProcAddress(R.mod, "XInputGetBatteryInformation");
-    R.getKeystroke = (PFN_GetKeystroke)GetProcAddress(R.mod, "XInputGetKeystroke");
-    R.waitGuide = (PFN_WaitGuide)GetProcAddress(R.mod, (LPCSTR)101);
-    R.cancelGuide = (PFN_DwordOnly)GetProcAddress(R.mod, (LPCSTR)102);
-    R.powerOff = (PFN_DwordOnly)GetProcAddress(R.mod, (LPCSTR)103);
+    R.getState = reinterpret_cast<PFN_GetState>(reinterpret_cast<uintptr_t>(GetProcAddress(R.mod, "XInputGetState")));
+    R.getStateEx = reinterpret_cast<PFN_GetState>(reinterpret_cast<uintptr_t>(GetProcAddress(R.mod, (LPCSTR)100)));
+    R.setState = reinterpret_cast<PFN_SetState>(reinterpret_cast<uintptr_t>(GetProcAddress(R.mod, "XInputSetState")));
+    R.getCaps =
+        reinterpret_cast<PFN_GetCaps>(reinterpret_cast<uintptr_t>(GetProcAddress(R.mod, "XInputGetCapabilities")));
+    R.enable = reinterpret_cast<PFN_Enable>(reinterpret_cast<uintptr_t>(GetProcAddress(R.mod, "XInputEnable")));
+    R.getBattery = reinterpret_cast<PFN_GetBattery>(
+        reinterpret_cast<uintptr_t>(GetProcAddress(R.mod, "XInputGetBatteryInformation")));
+    R.getKeystroke =
+        reinterpret_cast<PFN_GetKeystroke>(reinterpret_cast<uintptr_t>(GetProcAddress(R.mod, "XInputGetKeystroke")));
+    R.waitGuide = reinterpret_cast<PFN_WaitGuide>(reinterpret_cast<uintptr_t>(GetProcAddress(R.mod, (LPCSTR)101)));
+    R.cancelGuide = reinterpret_cast<PFN_DwordOnly>(reinterpret_cast<uintptr_t>(GetProcAddress(R.mod, (LPCSTR)102)));
+    R.powerOff = reinterpret_cast<PFN_DwordOnly>(reinterpret_cast<uintptr_t>(GetProcAddress(R.mod, (LPCSTR)103)));
     return TRUE;
 }
 
